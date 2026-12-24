@@ -7,13 +7,14 @@
 #include <QQuickImageProvider>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QElapsedTimer>
 #include <QtTest>
 #include <memory>
 
 class LyricMusicFixture final : public QObject {
     Q_OBJECT
     Q_PROPERTY(QVariantList lyrics READ lyrics NOTIFY lyricsChanged)
-    Q_PROPERTY(qint64 position MEMBER position_ NOTIFY positionChanged)
+    Q_PROPERTY(qint64 position READ position NOTIFY positionChanged)
     Q_PROPERTY(qint64 duration MEMBER duration_ NOTIFY durationChanged)
     Q_PROPERTY(int lyricIndex MEMBER index_ NOTIFY lyricIndexChanged)
     Q_PROPERTY(int lyricSize MEMBER size_ CONSTANT)
@@ -21,13 +22,21 @@ class LyricMusicFixture final : public QObject {
     Q_PROPERTY(bool loading MEMBER loading_ NOTIFY playbackChanged)
     Q_PROPERTY(bool reducedMotion MEMBER reducedMotion_ NOTIFY appearanceChanged)
 public:
+    LyricMusicFixture() { playbackClock_.start(); }
     QVariantList lyrics() const { ++reads; return rows; }
     Q_INVOKABLE void seek(qint64 position) { emit seekRequested(position); }
-    void position(qint64 value) { position_ = value; emit positionChanged(); }
+    qint64 position() const { return position_ + (playing_ ? playbackClock_.elapsed() - playbackStartedAt_ : 0); }
+    void position(qint64 value) { position_ = value; playbackStartedAt_ = playbackClock_.elapsed(); emit positionChanged(); }
+    void setPlaying(bool value) {
+        if (playing_ == value) return;
+        if (playing_) position_ = position();
+        playing_ = value; playbackStartedAt_ = playbackClock_.elapsed(); emit playbackChanged();
+    }
     void index(int value) { index_ = value; emit lyricIndexChanged(); }
     QVariantList rows;
     mutable int reads = 0;
-    qint64 position_ = 1000, duration_ = 17000;
+    QElapsedTimer playbackClock_;
+    qint64 position_ = 1000, playbackStartedAt_ = 0, duration_ = 17000;
     int index_ = 0, size_ = 32;
     bool playing_ = false, loading_ = false, reducedMotion_ = false;
 signals:
@@ -206,11 +215,16 @@ private slots:
         auto* timer = scene.find("lyricFillClock");
         QVERIFY(timer);
         QVERIFY(!timer->property("running").toBool());
+        QSignalSpy frameTicks(timer, SIGNAL(triggered()));
         QTRY_VERIFY(scene.window->isActive());
-        scene.music.playing_ = true; emit scene.music.playbackChanged();
+        scene.music.setPlaying(true);
         QTRY_VERIFY(timer->property("running").toBool());
+        QTRY_VERIFY(frameTicks.count() >= 4);
         const auto sampled = scene.view->property("displayPosition").toDouble();
-        QTRY_VERIFY(scene.view->property("displayPosition").toDouble() > sampled);
+        QTRY_VERIFY(scene.view->property("displayPosition").toDouble() >= sampled + 250);
+        const auto rendered = scene.view->property("displayPosition").toDouble();
+        QVERIFY2(qAbs(rendered - scene.music.position()) < 80,
+            qPrintable(QStringLiteral("lyric clock %1 drifts from media clock %2").arg(rendered).arg(scene.music.position())));
         QCOMPARE(scene.music.reads, reads);
         scene.music.reducedMotion_ = true; emit scene.music.appearanceChanged();
         QTRY_VERIFY(!timer->property("running").toBool());
@@ -222,8 +236,10 @@ private slots:
         QTRY_VERIFY(timer->property("running").toBool());
         scene.music.loading_ = true; emit scene.music.playbackChanged();
         QTRY_VERIFY(!timer->property("running").toBool());
-        scene.music.loading_ = false; scene.music.playing_ = false; emit scene.music.playbackChanged();
+        scene.music.loading_ = false; scene.music.setPlaying(false);
         QTRY_VERIFY(!timer->property("running").toBool());
+        scene.music.position(5000);
+        QTRY_COMPARE(scene.view->property("displayPosition").toDouble(), 5000.0);
         QCOMPARE(scene.music.reads, reads);
     }
 };

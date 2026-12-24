@@ -30,7 +30,7 @@ QML 负责布局、交互和可视状态，业务状态由对应控制器持有�
 - `NativeGateway` 在自己的线程池执行同步 C ABI 请求，再将结果送回控制器所属线程。QML 属性和模型更新仍在 GUI 线程，音频处理不借用该请求线程池。
 - `PlaybackStore` 的单一 worker 只接收播放状态的值快照，合并积压并串行写入 `preferences.ini`，不持有控制器或模型。导入、导出及退出使用显式保存屏障；失败恢复和生命周期见 [存储与数据](storage-and-data.md)。
 
-性能改动先用 QML Profiler 或有边界的测量定位。QML 可以保留显示计算、布局和动画；歌词行定位已由 C++ 二分查找，逐字填色使用已缓存的行边界。列表是否改为 `QAbstractListModel`，由规模、增量更新需求和测量结果决定。
+性能改动先用 QML Profiler 或有边界的测量定位。QML 可以保留显示计算、布局和动画；歌词行定位已由 C++ 二分查找，逐字填色使用已缓存的行边界，并在每个渲染帧直接读取当前媒体时钟，不再用低频 `positionChanged` 通知叠加墙钟外推。列表是否改为 `QAbstractListModel`，由规模、增量更新需求和测量结果决定。
 
 Qt 的[性能指南](https://doc.qt.io/qt-6.8/qtquick-performance.html)建议测量热点并异步处理耗时工作；60Hz 一帧约 16ms，不能把每个函数统一限制为 2ms 当作性能验收。跨线程模型更新遵守[模型线程约束](https://doc.qt.io/qt-6.8/qabstractitemmodel.html#thread-safety)。
 
@@ -44,6 +44,6 @@ Qt 界面通过 `Theme.qml` 使用语义颜色。`RadixColors.qml` 内置 Radix 
 
 界面字号统一为 12、14、20、28px，使用字重、间距与颜色区分层级。歌词提供 20px 与 28px 两档，旧偏好按当前档位显示。线条和边框使用 0.5px，边框关闭 `pixelAligned` 取整并启用抗锯齿；嵌套圆角由外层圆角减去内边距计算。普通内容面板保持平面，阴影只用于悬浮面板；控件不做悬停放大或按下缩放，必要的展开和位置过渡使用 250ms ease-out。沉浸歌词不使用模糊，背景采用静态 Radix 深色表面。
 
-12px、14px 的标题、列表与辅助文字使用 Inter 的界面字体链，中文在 Windows 优先使用 Microsoft YaHei UI；20px、28px 的报刊标题保留衬线字体。`displayFont(size)` 处理播放页响应式控件的字体选择。Windows 灰度原生文字保留 Qt 的覆盖率 gamma，避免削弱小字号细笔画；`BOTTLE_TEXT_GAMMA` 仅用于显式诊断对照。
+12px、14px 的标题、列表与辅助文字使用 Inter 的界面字体链，中文在 Windows 优先使用 Microsoft YaHei UI；20px、28px 的报刊标题保留衬线字体。`displayFont(size)` 处理播放页响应式控件的字体选择。Windows 原生文字默认跟随系统抗锯齿设置；外观中的灰度选项用于统一图层内外渲染，其路径保留 Qt 的覆盖率 gamma，避免削弱小字号细笔画。`BOTTLE_TEXT_GAMMA` 仅用于显式诊断对照。
 
 界面文案不以中点分隔信息，常规操作不附加重复说明。导入、重置、付费或外发等操作保留必要的影响说明和确认。

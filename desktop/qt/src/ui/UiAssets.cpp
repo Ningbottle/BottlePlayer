@@ -60,16 +60,15 @@ QImage IconProvider::requestImage(const QString& id, QSize* size, const QSize& r
     return image;
 }
 
-void installUiAssets(QQmlEngine& engine) {
+void installUiAssets(QQmlEngine& engine, const QString& textAntialiasing) {
     QQuickWindow::setTextRenderType(QQuickWindow::NativeTextRendering);
-    // Native glyphs otherwise use ClearType on the Windows surface, while
-    // layered text is grayscale. Use grayscale consistently to avoid coloured
-    // fringes. Preserve a ClearType A/B switch.
-#ifdef Q_OS_WIN
-    if (qgetenv("BOTTLE_TEXT_AA") != "cleartype")
-#else
-    if (qgetenv("BOTTLE_TEXT_AA") == "gray")
-#endif
+    // Follow the Windows text setting by default. The custom grayscale backend
+    // remains available for uniform rendering inside and outside item layers;
+    // the environment override is for same-machine A/B diagnostics.
+    const QString overrideMode = qEnvironmentVariable("BOTTLE_TEXT_AA").toLower();
+    const QString mode = overrideMode == "gray" || overrideMode == "cleartype" || overrideMode == "system"
+        ? overrideMode : textAntialiasing;
+    if (mode == "gray")
         QQuickWindow::setSceneGraphBackend(QStringLiteral("bottle-graytext"));
     const QDir fonts(QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("fonts")));
     for (const QString& name : fonts.entryList({QStringLiteral("*.ttf"), QStringLiteral("*.otf")}, QDir::Files))

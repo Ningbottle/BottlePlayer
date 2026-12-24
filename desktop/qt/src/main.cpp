@@ -81,7 +81,7 @@ int main(int argc, char** argv) {
     QObject::connect(&appearance, &AppearanceController::changed, &equalizer, [&] { equalizer.setAllowed(appearance.labMode()); });
     equalizer.setAllowed(appearance.labMode());
     QQmlApplicationEngine engine;
-    installUiAssets(engine);
+    installUiAssets(engine, appearance.textAntialiasing());
     engine.rootContext()->setContextProperty("music", &music);
     engine.rootContext()->setContextProperty("playerLayoutState", &playerLayout);
     engine.rootContext()->setContextProperty("accountState", &account);

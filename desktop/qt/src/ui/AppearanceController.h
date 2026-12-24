@@ -12,6 +12,8 @@ class AppearanceController final : public QObject {
     Q_PROPERTY(bool compact READ compact WRITE setCompact NOTIFY changed)
     Q_PROPERTY(QString lyricFont READ lyricFont WRITE setLyricFont NOTIFY changed)
     Q_PROPERTY(QString lyricFocus READ lyricFocus WRITE setLyricFocus NOTIFY changed)
+    Q_PROPERTY(QString textAntialiasing READ textAntialiasing WRITE setTextAntialiasing NOTIFY changed)
+    Q_PROPERTY(bool textRenderingRestartNeeded READ textRenderingRestartNeeded NOTIFY changed)
     Q_PROPERTY(bool labMode READ labMode WRITE setLabMode NOTIFY changed)
     Q_PROPERTY(int sidebarWidth READ sidebarWidth WRITE setSidebarWidth NOTIFY sidebarWidthChanged)
     Q_PROPERTY(QString storageError READ storageError NOTIFY storageErrorChanged)
@@ -24,6 +26,8 @@ public:
     bool compact() const { return compact_; }
     QString lyricFont() const { return font_; }
     QString lyricFocus() const { return focus_; }
+    QString textAntialiasing() const { return textAa_; }
+    bool textRenderingRestartNeeded() const { return textAa_ != activeTextAa_; }
     bool labMode() const { return lab_; }
     int sidebarWidth() const { return sidebarWidth_; }
     void setSidebarWidth(int width);
@@ -33,6 +37,7 @@ public:
     void setCompact(bool value);
     void setLyricFont(const QString& value);
     void setLyricFocus(const QString& value);
+    void setTextAntialiasing(const QString& value);
     void setLabMode(bool value);
     Q_INVOKABLE void retryStorage();
     Q_INVOKABLE bool flushStorage();
@@ -47,7 +52,7 @@ private:
     QTimer saveTimer_;
     QVariantMap pending_;
     QSettings::Status storageStatus_ = QSettings::NoError;
-    QString mode_ = "light", accent_, font_ = "skin", focus_ = "readable";
+    QString mode_ = "light", accent_, font_ = "skin", focus_ = "readable", textAa_ = "system", activeTextAa_ = "system";
     bool compact_ = false, lab_ = false;
     int sidebarWidth_ = 232;
 };

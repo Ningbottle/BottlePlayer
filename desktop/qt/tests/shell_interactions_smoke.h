@@ -57,7 +57,7 @@ check("typing_space_does_not_play",shellSearch && shellSearch->hasActiveFocus() 
 
 QMetaObject::invokeMethod(window,"openSettings",Q_ARG(QVariant,QStringLiteral("appearance"))); QTest::qWait(200);
 check("alternate_home_options_removed",find("settingsPage") && !find("settingsOpenPaper") && !find("settingsOpenCurtain"));
-check("appearance_controls_retained",find("appearanceMode") && find("lyricFontControl") && find("coverModeControl"));
+check("appearance_controls_retained",find("appearanceMode") && find("textAntialiasingControl") && find("lyricFontControl") && find("coverModeControl"));
 samePlayback("settings"); screenshot("02-settings");
 click(window,find("settingsClose"));
 check("settings_returns_to_search",window->property("route")=="search");

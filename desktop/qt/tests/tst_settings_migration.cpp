@@ -42,6 +42,12 @@ private slots:
         QCOMPARE(saved.value("sidebarWidth").toInt(), 360);
         appearance.setMode("dark"); QCOMPARE(broad.size(), 1);
         QVERIFY(appearance.flushStorage()); saved.sync(); QCOMPARE(saved.value("mode").toString(), QString("dark"));
+        QCOMPARE(appearance.textAntialiasing(), QString("system"));
+        QVERIFY(!appearance.textRenderingRestartNeeded());
+        appearance.setTextAntialiasing("gray");
+        QVERIFY(appearance.textRenderingRestartNeeded());
+        QVERIFY(appearance.flushStorage()); saved.sync(); QCOMPARE(saved.value("textAntialiasing").toString(), QString("gray"));
+        { AppearanceController reloaded(profile.path()); QCOMPARE(reloaded.textAntialiasing(), QString("gray")); QVERIFY(!reloaded.textRenderingRestartNeeded()); }
     }
     void appearanceFlushesOnDestructionAndBeforeSnapshots() {
         QTemporaryDir profile(root()); QVERIFY(profile.isValid());
@@ -116,11 +122,11 @@ private slots:
         preferences.setValue("queueSnapshot", QJsonDocument(QJsonObject{{"version",1},{"queue",QJsonArray{QJsonObject{{"hash","abc"},{"title","Song"}}}},{"index",0},{"position",12000}}).toJson(QJsonDocument::Compact));
         preferences.setValue("vinyl", true); preferences.setValue("lyricSize", 38); preferences.sync();
         QSettings appearance(source.filePath("appearance.ini"), QSettings::IniFormat);
-        appearance.setValue("mode","dark"); appearance.setValue("presentation","curtain"); appearance.setValue("lyricFont","kai"); appearance.setValue("lyricFocus","stage"); appearance.setValue("accent","#123456"); appearance.setValue("compact",true); appearance.sync();
+        appearance.setValue("mode","dark"); appearance.setValue("presentation","curtain"); appearance.setValue("lyricFont","kai"); appearance.setValue("lyricFocus","stage"); appearance.setValue("textAntialiasing","gray"); appearance.setValue("accent","#123456"); appearance.setValue("compact",true); appearance.sync();
         QSettings equalizer(source.filePath("equalizer.ini"), QSettings::IniFormat); equalizer.setValue("preset","Vocal"); equalizer.setValue("bands","[-1,-1,0,1,2,3,3,2,1,0]"); equalizer.sync();
         QSettings favorites(source.filePath("favorites.ini"), QSettings::IniFormat); favorites.setValue("anonymous", "[{\"hash\":\"abc\",\"title\":\"Song\"}]"); favorites.sync();
         DataMigration exporter(source.path()), importer(target.path()); exporter.exportData(QUrl::fromLocalFile(source.filePath("transfer.json"))); importer.importData(QUrl::fromLocalFile(source.filePath("transfer.json"))); QVERIFY(importer.restartNeeded());
-        QSettings restored(target.filePath("appearance.ini"), QSettings::IniFormat); QCOMPARE(restored.value("presentation").toString(),QString("curtain")); QCOMPARE(restored.value("accent").toString(),QString("#123456")); QCOMPARE(restored.value("lyricFont").toString(),QString("kai")); QVERIFY(restored.value("compact").toBool());
+        QSettings restored(target.filePath("appearance.ini"), QSettings::IniFormat); QCOMPARE(restored.value("presentation").toString(),QString("curtain")); QCOMPARE(restored.value("accent").toString(),QString("#123456")); QCOMPARE(restored.value("lyricFont").toString(),QString("kai")); QCOMPARE(restored.value("textAntialiasing").toString(),QString("gray")); QVERIFY(restored.value("compact").toBool());
         QSettings queue(target.filePath("preferences.ini"), QSettings::IniFormat); QCOMPARE(QJsonDocument::fromJson(queue.value("queueSnapshot").toByteArray()).object().value("position").toInt(),12000); QVERIFY(queue.value("vinyl").toBool());
         QSettings eq(target.filePath("equalizer.ini"), QSettings::IniFormat); QCOMPARE(eq.value("preset").toString(),QString("Vocal")); QCOMPARE(QJsonDocument::fromJson(eq.value("bands").toByteArray()).array()[5].toInt(),3);
         QFile legacy(target.filePath("legacy.json")); QVERIFY(legacy.open(QIODevice::WriteOnly)); legacy.write(QJsonDocument(QJsonObject{{"schema","bottlemusic.user-data-export"},{"version",1},{"localStorage",QJsonObject{{"tweak_mode","light"},{"tweak_accent","#abcdef"},{"appearance_skin","mint"},{"player_favorite_markers","[\"marker\"]"}}}}).toJson()); legacy.close(); importer.importData(QUrl::fromLocalFile(legacy.fileName())); restored.sync(); QCOMPARE(restored.value("presentation").toString(),QString("paper")); QCOMPARE(restored.value("accent").toString(),QString("#abcdef"));

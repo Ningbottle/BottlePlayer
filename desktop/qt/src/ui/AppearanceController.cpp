@@ -16,6 +16,9 @@ AppearanceController::AppearanceController(const QString& profile, QObject* pare
     if (font == "skin" || font == "kai" || font == "song" || font == "hei") font_ = font;
     const auto focus = settings_.value("lyricFocus", focus_).toString();
     if (focus == "readable" || focus == "stage") focus_ = focus;
+    const auto textAa = settings_.value("textAntialiasing", textAa_).toString();
+    if (textAa == "system" || textAa == "gray") textAa_ = textAa;
+    activeTextAa_ = textAa_;
     compact_ = settings_.value("compact", false).toBool(); lab_ = settings_.value("labMode", false).toBool();
     sidebarWidth_ = std::clamp(settings_.value("sidebarWidth", sidebarWidth_).toInt(), 200, 360);
     storageStatus_ = settings_.status();
@@ -63,6 +66,10 @@ void AppearanceController::setLyricFont(const QString& value) {
 void AppearanceController::setLyricFocus(const QString& value) {
     if ((value != "readable" && value != "stage") || focus_ == value) return;
     focus_ = value; save("lyricFocus", value);
+}
+void AppearanceController::setTextAntialiasing(const QString& value) {
+    if ((value != "system" && value != "gray") || textAa_ == value) return;
+    textAa_ = value; save("textAntialiasing", value);
 }
 void AppearanceController::setLabMode(bool value) { if (lab_ == value) return; lab_ = value; save("labMode", value); }
 void AppearanceController::setSidebarWidth(int width) {
