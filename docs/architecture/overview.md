@@ -10,7 +10,7 @@ native/core/C_API.cpp → CompatApi → compat_routes → 业务服务
                    请求执行与诊断              存储
 ```
 
-QML 负责布局、交互和可视状态，业务状态由对应控制器持有。`Main.qml` 组合页面，`Theme.qml` 统一主题，`ui/` 中的基础设施处理排版、像素对齐和窗口呈现。
+QML 负责布局、交互和可视状态，业务状态由对应控制器持有。`Main.qml` 组合页面，`Theme.qml` 统一主题，`ui/` 中的基础设施处理排版、像素对齐和窗口呈现。触控板滚动由 `SmoothWheel` 累积高分辨率像素增量；当磁吸、拖动或惯性动画接管 `contentY` 时立即放弃所有权，结束输入时不回写旧位置。
 
 主界面只有报刊导航；播放页和窗口内沉浸歌词共用 `MusicController` 的歌曲、进度和播放意图，并使用同一个 `QueuePanel`。Folia 幕布、封面墙及其独立聆听面板已移除，旧档案的 `presentation` 元数据不再决定界面入口。
 
