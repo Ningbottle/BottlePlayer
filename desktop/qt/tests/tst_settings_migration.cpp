@@ -27,7 +27,13 @@ private slots:
         const auto arguments = RestartHandshake::argumentsWithParent({
             "--profile", "profile with spaces", "positional", "--restart-pid", "11", "--restart-pid=12", "-restart-pid", "13", "-restart-pid=14"
         }, 42);
-        QCOMPARE(arguments, QStringList({"--profile", "profile with spaces", "positional", "--restart-pid", "42"}));
+        QCOMPARE(arguments, QStringList({"--restart-pid", "42", "--profile", "profile with spaces", "positional"}));
+    }
+    void restartArgumentsStayBeforeOptionsTerminator() {
+        const auto arguments = RestartHandshake::argumentsWithParent({
+            "--profile", "profile with spaces", "--", "positional", "--restart-pid", "11"
+        }, 42);
+        QCOMPARE(arguments, QStringList({"--restart-pid", "42", "--profile", "profile with spaces", "--", "positional", "--restart-pid", "11"}));
     }
     void appearanceDragBatchesDiskWritesAndSeparatesNotifications() {
         QTemporaryDir profile(root()); QVERIFY(profile.isValid());

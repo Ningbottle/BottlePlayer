@@ -14,15 +14,21 @@ bool isRestartPidOption(const QString& argument) {
 namespace RestartHandshake {
 QStringList argumentsWithParent(const QStringList& arguments, qint64 parentPid) {
     QStringList result;
+    if (parentPid > 0) result << QStringLiteral("--restart-pid") << QString::number(parentPid);
+    bool optionsEnded = false;
     for (int i = 0; i < arguments.size(); ++i) {
         const auto& argument = arguments[i];
-        if (isRestartPidOption(argument)) {
+        if (!optionsEnded && argument == QLatin1String("--")) {
+            optionsEnded = true;
+            result << argument;
+            continue;
+        }
+        if (!optionsEnded && isRestartPidOption(argument)) {
             if (!argument.contains(QLatin1Char('=')) && i + 1 < arguments.size()) ++i;
             continue;
         }
         result << argument;
     }
-    if (parentPid > 0) result << QStringLiteral("--restart-pid") << QString::number(parentPid);
     return result;
 }
 
