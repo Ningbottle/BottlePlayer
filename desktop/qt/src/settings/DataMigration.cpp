@@ -2,6 +2,7 @@
 #include "music/Track.h"
 #include "music/PlaybackQuality.h"
 #include "core/NativeGateway.h"
+#include "core/RestartHandshake.h"
 #include <QFile>
 #include <QSaveFile>
 #include <QFileInfo>
@@ -182,4 +183,8 @@ void DataMigration::importData(const QUrl& source) {
     restart_ = preferences.status() == QSettings::NoError && appearance.status() == QSettings::NoError && favorites.status() == QSettings::NoError && history.status() == QSettings::NoError && layout.status() == QSettings::NoError && equalizer.status() == QSettings::NoError;
     message_ = restart_ ? QStringLiteral("导入完成，备份已保存。重新启动以应用导入内容。") : QStringLiteral("部分设置未能写入，请保留导入前备份并重试"); emit changed();
 }
-void DataMigration::restartApp() { if (QProcess::startDetached(QCoreApplication::applicationFilePath(), QCoreApplication::arguments().mid(1))) QCoreApplication::quit(); else { message_ = QStringLiteral("未能重新启动，请手动关闭再打开"); emit changed(); } }
+void DataMigration::restartApp() {
+    const auto arguments = RestartHandshake::argumentsWithParent(QCoreApplication::arguments().mid(1), QCoreApplication::applicationPid());
+    if (QProcess::startDetached(QCoreApplication::applicationFilePath(), arguments)) QCoreApplication::quit();
+    else { message_ = QStringLiteral("未能重新启动，请手动关闭再打开"); emit changed(); }
+}

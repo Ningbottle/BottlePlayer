@@ -1,4 +1,5 @@
 #include "settings/DataMigration.h"
+#include "core/RestartHandshake.h"
 #include "playback/EqProcessor.h"
 #include "playback/PcmOutput.h"
 #include "settings/StatsArchive.h"
@@ -22,6 +23,12 @@ class SettingsMigrationTests : public QObject {
     Q_OBJECT
     QString root() { return qEnvironmentVariable("BOTTLE_TEST_TEMP_ROOT", QDir::tempPath()) + "/bottle-settings-XXXXXX"; }
 private slots:
+    void restartArgumentsReplacePriorHandshake() {
+        const auto arguments = RestartHandshake::argumentsWithParent({
+            "--profile", "profile with spaces", "positional", "--restart-pid", "11", "--restart-pid=12", "-restart-pid", "13", "-restart-pid=14"
+        }, 42);
+        QCOMPARE(arguments, QStringList({"--profile", "profile with spaces", "positional", "--restart-pid", "42"}));
+    }
     void appearanceDragBatchesDiskWritesAndSeparatesNotifications() {
         QTemporaryDir profile(root()); QVERIFY(profile.isValid());
         QSettings baseline(profile.filePath("synchronous-baseline.ini"), QSettings::IniFormat);

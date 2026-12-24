@@ -1,5 +1,6 @@
 #include "music/MusicController.h"
 #include "core/Diagnostics.h"
+#include "core/RestartHandshake.h"
 #include "ui/UiAssets.h"
 #include "ui/WindowPresentation.h"
 #include "ui/PlayerLayout.h"
@@ -38,7 +39,11 @@ int main(int argc, char** argv) {
     QCommandLineParser parser; parser.addHelpOption();
     parser.addOption({"profile", "Independent data directory", "path", QDir(app.applicationDirPath()).filePath("profile")});
     parser.addOption({"native-dll", "EchoCAPI x64 runtime", "path", QDir(app.applicationDirPath()).filePath("EchoCAPI.dll")});
+    QCommandLineOption restartPid(QStringList{"restart-pid"}, "Wait for the exiting restart parent", "pid");
+    restartPid.setFlags(QCommandLineOption::HiddenFromHelp);
+    parser.addOption(restartPid);
     parser.process(app);
+    RestartHandshake::waitForParent(parser.value(restartPid));
     struct DiagnosticDrain { ~DiagnosticDrain() { shutdownDiagnostics(); } } diagnosticDrain;
     MusicController music(parser.value("native-dll"), QDir(parser.value("profile")).absolutePath());
     AccountController account(music.nativeGateway());

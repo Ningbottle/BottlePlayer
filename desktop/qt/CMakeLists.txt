@@ -10,6 +10,7 @@ add_library(bottle_qt_core STATIC
     src/core/NativeGateway.cpp src/core/NativeGateway.h
     src/core/Diagnostics.cpp src/core/Diagnostics.h
     src/core/DiagnosticWriter.cpp src/core/DiagnosticWriter.h
+    src/core/RestartHandshake.cpp src/core/RestartHandshake.h
     src/music/Track.cpp src/music/Track.h
     src/music/MusicController.cpp src/music/MusicController.h src/music/PlaybackQuality.h
     src/account/AccountController.cpp src/account/AccountController.h src/account/QrImage.cpp src/account/QrImage.h
