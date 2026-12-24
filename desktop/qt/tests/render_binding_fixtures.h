@@ -115,4 +115,22 @@ const auto scrollScene = R"(
         function shrink() { rows.remove(1, rows.count - 1); view.forceLayout(); view.positionViewAtBeginning() }
     }
 )";
+
+const auto wheelScene = R"(
+    import QtQuick
+    import BottleMusic
+    Window {
+        width: 320; height: 240; visible: true
+        Binding { target: Theme; property: "dpr"; value: 1.25 }
+        Flickable {
+            id: view
+            objectName: "wheelFlickable"
+            width: 220; height: 120
+            contentWidth: width; contentHeight: 1000
+            boundsBehavior: Flickable.StopAtBounds
+            Item { width: 220; height: 1000 }
+            SmoothWheel { objectName: "smoothWheel"; flickable: view }
+        }
+    }
+)";
 }

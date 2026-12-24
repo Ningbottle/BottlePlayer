@@ -7,6 +7,7 @@
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QtTest>
+#include <cmath>
 #include <memory>
 
 class RenderMusicFixture final : public QObject {
@@ -89,6 +90,50 @@ private slots:
         auto* image = artworkImage(cover);
         QVERIFY(image);
         QTRY_COMPARE(image->property("sourceSize").toSize(), QSize(200, 200));
+    }
+
+    void smoothWheelAccumulatesTouchpadDeltasBeforeSnapping() {
+        RenderScene scene;
+        QVERIFY2(scene.create(wheelScene), qPrintable(scene.error));
+        auto* view = scene.find("wheelFlickable");
+        QVERIFY(view);
+        const auto pixelWheel = [&] {
+            auto* item = qobject_cast<QQuickItem*>(view);
+            const QPoint pos = item->mapToScene(QPointF(20, 20)).toPoint();
+            QWheelEvent event(pos, scene.window->mapToGlobal(pos), QPoint(0, -1), QPoint(), Qt::NoButton, Qt::NoModifier, Qt::ScrollUpdate, false);
+            QCoreApplication::sendEvent(scene.window, &event);
+            QCoreApplication::processEvents();
+        };
+        for (int i = 0; i < 9; ++i) pixelWheel();
+        const qreal moved = view->property("contentY").toDouble() - view->property("originY").toDouble();
+        QVERIFY2(moved > 8.5 && moved < 9.5, qPrintable(QStringLiteral("nine 1px touchpad deltas moved %1px").arg(moved)));
+        QTest::qWait(220);
+        const qreal deviceY = view->property("contentY").toDouble() * 1.25;
+        QVERIFY(qAbs(deviceY - std::round(deviceY)) < 0.01);
+    }
+
+    void smoothWheelDoesNotOverwriteExternalSettle() {
+        RenderScene scene;
+        QVERIFY2(scene.create(wheelScene), qPrintable(scene.error));
+        auto* view = scene.find("wheelFlickable");
+        QVERIFY(view);
+        const auto pixelWheel = [&] {
+            auto* item = qobject_cast<QQuickItem*>(view);
+            const QPoint pos = item->mapToScene(QPointF(20, 20)).toPoint();
+            QWheelEvent event(pos, scene.window->mapToGlobal(pos), QPoint(0, -1), QPoint(), Qt::NoButton, Qt::NoModifier, Qt::ScrollUpdate, false);
+            QCoreApplication::sendEvent(scene.window, &event);
+            QCoreApplication::processEvents();
+        };
+        for (int i = 0; i < 9; ++i) pixelWheel();
+        const qreal target = view->property("originY").toDouble() + 200;
+        view->setProperty("contentY", target);
+        QTest::qWait(220);
+        QVERIFY2(qAbs(view->property("contentY").toDouble() - target) < 0.01,
+            qPrintable(QStringLiteral("settled touchpad target overwrote external position %1").arg(view->property("contentY").toDouble())));
+        pixelWheel();
+        const qreal continued = view->property("contentY").toDouble() - target;
+        QVERIFY2(continued > 0.7 && continued < 0.9,
+            qPrintable(QStringLiteral("touchpad input continued from stale position, delta %1").arg(continued)));
     }
 
     void scrollFadeTracksListViewEdgesAfterOriginMoves() {

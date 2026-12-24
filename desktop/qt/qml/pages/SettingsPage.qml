@@ -122,6 +122,20 @@ Flickable {
                 label: "紧凑列表"
                 Toggle { objectName: "compactListToggle"; checked: appearanceState.compact; onToggled: appearanceState.compact = checked }
             }
+            SettingItem {
+                label: "文字抗锯齿"
+                hint: appearanceState.textRenderingRestartNeeded ? "已选择，重新启动后应用到界面文字。" : "系统跟随 Windows 文字抗锯齿；灰度在图层内外更均匀。更改后需要重新启动。"
+                Row {
+                    spacing: Theme.s2
+                    Segmented {
+                        objectName: "textAntialiasingControl"
+                        value: appearanceState.textAntialiasing
+                        options: [{value:"system",label:"系统",objectName:"textAaSystem"},{value:"gray",label:"灰度",objectName:"textAaGray"}]
+                        onSelected: value => appearanceState.textAntialiasing = value
+                    }
+                    ActionButton { visible: appearanceState.textRenderingRestartNeeded; text: "重新启动"; onClicked: if (appearanceState.flushStorage()) migrationState.restartApp() }
+                }
+            }
             Text { text: "歌词"; color: Theme.text; font.family: Theme.fontUi; font.pixelSize: Theme.fsMd; font.weight: Theme.fwSemiBold; topPadding: 20; bottomPadding: 8 }
             SettingItem {
                 label: "歌词字体"

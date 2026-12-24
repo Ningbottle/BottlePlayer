@@ -27,13 +27,20 @@ Item {
     ListModel { id: lyricModel }
     LyricGeometry { id: lyricGeometry }
     property real displayPosition: music.position
-    property double sampledAt: Date.now()
-    function sampleClock() { displayPosition = music.position; sampledAt = Date.now() }
-    Timer {
+    function sampleClock() { displayPosition = music.position }
+    // Qt's Windows media backend reads the presentation clock when position()
+    // is called, but emits positionChanged only at a coarse cadence. Sample the
+    // media clock once per rendered frame; adding elapsed wall time on top of it
+    // double-counts the same clock and makes the fill move in bursts.
+    FrameAnimation {
         objectName: "lyricFillClock"
-        interval: 33; repeat: true
         running: root.visible && root.Window.window && root.Window.window.active && root.Window.window.visibility !== Window.Minimized && root.hasLyrics && music.playing && !music.loading && !music.reducedMotion
-        onTriggered: root.displayPosition = music.position + Math.max(0, Math.min(200, Date.now() - root.sampledAt))
+        onTriggered: root.sampleClock()
+    }
+    Connections {
+        target: music
+        // Keep seeks and pauses exact; the frame clock is inactive outside playback.
+        function onPositionChanged() { root.sampleClock() }
     }
     function syncLyrics() {
         modelReady = false

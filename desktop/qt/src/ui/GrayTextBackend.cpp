@@ -1,5 +1,6 @@
-// Grayscale text backend, the Windows default; BOTTLE_TEXT_AA=cleartype
-// selects the stock backend for A/B comparison. Qt Quick's
+// Optional grayscale text backend. The stock backend follows the Windows
+// ClearType setting; BOTTLE_TEXT_AA or the appearance preference can select
+// this backend for uniform grayscale output. Qt Quick's
 // native glyph nodes cannot be asked for gray through the font: on Windows
 // the DirectWrite engine leaves its glyph format unset unless ClearType is
 // wanted, and the text material then defaults to subpixel (Format_A32), so

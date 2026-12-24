@@ -140,7 +140,7 @@ int main(int argc, char** argv) {
     QObject::connect(&migration, &DataMigration::importing, &music, &MusicController::holdPersistenceForImport);
     QObject::connect(&appearance, &AppearanceController::changed, &equalizer, [&] { equalizer.setAllowed(appearance.labMode()); });
     equalizer.setAllowed(appearance.labMode());
-    QQmlApplicationEngine engine; installUiAssets(engine); engine.rootContext()->setContextProperty("music", &music);
+    QQmlApplicationEngine engine; installUiAssets(engine, appearance.textAntialiasing()); engine.rootContext()->setContextProperty("music", &music);
     engine.rootContext()->setContextProperty("playerLayoutState", &layoutModel);
     engine.rootContext()->setContextProperty("accountState", &account);
     engine.rootContext()->setContextProperty("vipState", &vip);

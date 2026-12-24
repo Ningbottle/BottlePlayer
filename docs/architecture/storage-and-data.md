@@ -14,6 +14,6 @@ Qt 的 `DataMigration` 与 `StatsArchive` 负责用户选择的档案导入导�
 
 外观每次提交使用新的 `QSettings` writer，当前保存错误独立缓存；临时故障修复后可以重试，不将对象的历史错误状态作为永久失败。保存失败保留待写数据，导入完成后不再回放导入前的延迟写入。
 
-数据库与持久化由原生存储层管理。会话使用 Windows DPAPI 保护。`IdentityCodec` 处理带版本身份，`ProfileWriterLease` 防止同一 profile 多写者，`SessionRepository` 和 `DeviceRepository` 只接受仍有效的条件提交。
+数据库与持久化由原生存储层管理。会话使用 Windows DPAPI 保护。`IdentityCodec` 处理带版本身份，`ProfileWriterLease` 防止同一 profile 多写者，`SessionRepository` 和 `DeviceRepository` 只接受仍有效的条件提交。应用内重启派生的新进程先等待旧进程退出，再初始化原生核心，避免交接瞬间争用同一 profile。
 
 测试必须在临时目录建立独立 profile，不可使用日常数据库。遇到数据问题先复制并校验备份，再在副本复现。不要把数据库、账号档案或未脱敏导出放入 Git。

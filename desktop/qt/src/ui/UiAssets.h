@@ -1,5 +1,6 @@
 #pragma once
 #include <QQuickImageProvider>
+#include <QString>
 
 class QQmlEngine;
 
@@ -12,5 +13,6 @@ public:
 };
 
 // Fonts from <app dir>/fonts (bundled in assets/fonts), native text
-// rendering, and the icon provider. Call before loading Main.qml.
-void installUiAssets(QQmlEngine& engine);
+// rendering, and the icon provider. Call before loading Main.qml; the text
+// antialiasing mode cannot be changed for a window after it is created.
+void installUiAssets(QQmlEngine& engine, const QString& textAntialiasing);

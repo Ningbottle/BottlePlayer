@@ -2,6 +2,7 @@
 #include "music/Track.h"
 #include "music/PlaybackQuality.h"
 #include "core/NativeGateway.h"
+#include "core/RestartHandshake.h"
 #include <QFile>
 #include <QSaveFile>
 #include <QFileInfo>
@@ -19,7 +20,7 @@
 
 namespace {
 const QStringList preferenceKeys{"volume", "quality", "loopMode", "lyricSize", "vinyl", "reducedMotion", "queueSnapshot"};
-const QStringList appearanceKeys{"mode", "presentation", "accent", "compact", "lyricFont", "lyricFocus", "labMode", "sidebarWidth"};
+const QStringList appearanceKeys{"mode", "presentation", "accent", "compact", "lyricFont", "lyricFocus", "textAntialiasing", "labMode", "sidebarWidth"};
 QJsonObject readPreferences(const QString& path, const QStringList& keys) {
     QSettings settings(path, QSettings::IniFormat); QJsonObject object;
     for (const auto& key : keys) if (settings.contains(key)) object.insert(key, QJsonValue::fromVariant(settings.value(key)));
@@ -153,6 +154,7 @@ void DataMigration::importData(const QUrl& source) {
     if (QStringList{"paper", "curtain"}.contains(importedAppearance.value("presentation").toString())) appearance.setValue("presentation", importedAppearance.value("presentation").toString());
     if (QStringList{"skin", "kai", "song", "hei"}.contains(importedAppearance.value("lyricFont").toString())) appearance.setValue("lyricFont", importedAppearance.value("lyricFont").toString());
     if (QStringList{"readable", "stage"}.contains(importedAppearance.value("lyricFocus").toString())) appearance.setValue("lyricFocus", importedAppearance.value("lyricFocus").toString());
+    if (QStringList{"system", "gray"}.contains(importedAppearance.value("textAntialiasing").toString())) appearance.setValue("textAntialiasing", importedAppearance.value("textAntialiasing").toString());
     if (importedAppearance.value("sidebarWidth").isDouble()) appearance.setValue("sidebarWidth", std::clamp(importedAppearance.value("sidebarWidth").toInt(), 200, 360));
     if (importedPreferences.value("lyricSize").isDouble()) preferences.setValue("lyricSize", std::clamp(importedPreferences.value("lyricSize").toInt(), 20, 48));
     for (const auto* key : {"vinyl", "reducedMotion"}) if (importedPreferences.value(QLatin1String(key)).isBool()) preferences.setValue(QLatin1String(key), importedPreferences.value(QLatin1String(key)).toBool());
@@ -181,4 +183,8 @@ void DataMigration::importData(const QUrl& source) {
     restart_ = preferences.status() == QSettings::NoError && appearance.status() == QSettings::NoError && favorites.status() == QSettings::NoError && history.status() == QSettings::NoError && layout.status() == QSettings::NoError && equalizer.status() == QSettings::NoError;
     message_ = restart_ ? QStringLiteral("导入完成，备份已保存。重新启动以应用导入内容。") : QStringLiteral("部分设置未能写入，请保留导入前备份并重试"); emit changed();
 }
-void DataMigration::restartApp() { if (QProcess::startDetached(QCoreApplication::applicationFilePath(), QCoreApplication::arguments().mid(1))) QCoreApplication::quit(); else { message_ = QStringLiteral("未能重新启动，请手动关闭再打开"); emit changed(); } }
+void DataMigration::restartApp() {
+    const auto arguments = RestartHandshake::argumentsWithParent(QCoreApplication::arguments().mid(1), QCoreApplication::applicationPid());
+    if (QProcess::startDetached(QCoreApplication::applicationFilePath(), arguments)) QCoreApplication::quit();
+    else { message_ = QStringLiteral("未能重新启动，请手动关闭再打开"); emit changed(); }
+}

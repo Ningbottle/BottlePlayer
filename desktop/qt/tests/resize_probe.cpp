@@ -95,7 +95,7 @@ int main(int argc, char** argv) {
     UpdateController updates(evidence.filePath("profile"));
     EqualizerController equalizer(*music.mediaPlayer(), *music.audioOutput(), evidence.filePath("profile"));
     QQmlApplicationEngine engine;
-    installUiAssets(engine);
+    installUiAssets(engine, appearance.textAntialiasing());
     engine.rootContext()->setContextProperty("music", &music);
     engine.rootContext()->setContextProperty("playerLayoutState", &playerLayout);
     engine.rootContext()->setContextProperty("accountState", &account);
